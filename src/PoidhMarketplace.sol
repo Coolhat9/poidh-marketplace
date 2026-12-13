@@ -21,6 +21,11 @@ contract PoidhMarketplace {
     mapping(address => bool) public isSupported;
     mapping(uint256 => Listing) public listings;
     mapping(address => uint256) public proceeds;
+    /// @notice Active listing id for a token, 0 if none.
+    mapping(address => mapping(uint256 => uint256)) public listingOf;
+
+    /// @notice Upper bound on the royalty taken from a sale, in basis points.
+    uint256 public constant MAX_ROYALTY_BPS = 1000;
 
     uint256 public nextListingId = 1;
     uint256[] private _activeIds;
@@ -61,7 +66,15 @@ contract PoidhMarketplace {
         if (!isSupported[collection]) revert Unsupported();
         if (price == 0 || price > type(uint96).max) revert BadPrice();
 
+        // At most one active listing per token. The transfer below proves the caller owns it now.
+        uint256 stale = listingOf[collection][tokenId];
+        if (stale != 0) {
+            _remove(stale);
+            emit Cancelled(stale);
+        }
+
         id = nextListingId++;
+        listingOf[collection][tokenId] = id;
         listings[id] = Listing(msg.sender, uint96(price), collection, tokenId);
         _activeIndex[id] = _activeIds.length;
         _activeIds.push(id);
@@ -140,6 +153,7 @@ contract PoidhMarketplace {
         _activeIndex[last] = index;
         _activeIds.pop();
         delete _activeIndex[id];
+        delete listingOf[listings[id].collection][listings[id].tokenId];
         delete listings[id];
     }
 
@@ -149,7 +163,9 @@ contract PoidhMarketplace {
             collection.staticcall{gas: 100_000}(abi.encodeWithSignature("royaltyInfo(uint256,uint256)", tokenId, price));
         if (!ok || data.length < 64) return (address(0), 0);
         (uint256 rawReceiver, uint256 amount) = abi.decode(data, (uint256, uint256));
-        if (rawReceiver == 0 || rawReceiver > type(uint160).max || amount > price) return (address(0), 0);
+        if (rawReceiver == 0 || rawReceiver > type(uint160).max) return (address(0), 0);
+        uint256 cap = price * MAX_ROYALTY_BPS / 10_000;
+        if (amount > cap) amount = cap;
         return (address(uint160(rawReceiver)), amount);
     }
 

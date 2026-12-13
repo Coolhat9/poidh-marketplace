@@ -11,6 +11,7 @@ contract MockNFT {
     uint256 public royaltyBps;
 
     function mint(address to, uint256 id) external { ownerOf[id] = to; }
+    function forceMove(address to, uint256 id) external { ownerOf[id] = to; }
     function setRoyalty(address r, uint256 bps) external { royaltyReceiver = r; royaltyBps = bps; }
     function setApprovalForAll(address op, bool ok) external { isApprovedForAll[msg.sender][op] = ok; }
     function royaltyInfo(uint256, uint256 price) external view returns (address, uint256) {
@@ -148,6 +149,29 @@ contract UnitTest is Test {
         (uint256[] memory ids,) = market.getActiveListings(0, 10);
         assertEq(ids.length, 1);
         assertEq(ids[0], b);
+    }
+
+    function test_RoyaltyIsCapped() public {
+        nft.setRoyalty(artist, 10_000);
+        uint256 id = _list(1);
+        vm.prank(buyer);
+        market.buy{value: 1 ether}(id);
+        assertEq(market.proceeds(artist), 0.1 ether);
+        assertEq(market.proceeds(seller), 0.9 ether);
+    }
+
+    function test_RelistingReplacesStaleListing() public {
+        uint256 old = _list(1);
+        nft.forceMove(buyer, 1);
+        vm.startPrank(buyer);
+        nft.setApprovalForAll(address(market), true);
+        uint256 fresh = market.list(address(nft), 1, 2 ether);
+        vm.stopPrank();
+        assertEq(market.listingOf(address(nft), 1), fresh);
+        assertEq(market.activeCount(), 1);
+        vm.prank(seller);
+        vm.expectRevert(PoidhMarketplace.NotActive.selector);
+        market.cancel(old);
     }
 
     function testFuzz_NoEthLost(uint96 price, uint16 bps) public {
