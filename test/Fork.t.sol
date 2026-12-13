@@ -14,8 +14,8 @@ contract ForkTest is Test {
     function test_ArbitrumV1() public { _run("ARBITRUM_RPC_URL", "https://arb1.arbitrum.io/rpc", Collections.ARB_V1); }
     function test_ArbitrumV2() public { _run("ARBITRUM_RPC_URL", "https://arb1.arbitrum.io/rpc", Collections.V2); }
     function test_ArbitrumV3() public { _run("ARBITRUM_RPC_URL", "https://arb1.arbitrum.io/rpc", Collections.V3); }
-    function test_BaseV2() public { _run("BASE_RPC_URL", "https://mainnet.base.org", Collections.V2); }
-    function test_BaseV3() public { _run("BASE_RPC_URL", "https://mainnet.base.org", Collections.V3); }
+    function test_BaseV2() public { _run("BASE_RPC_URL", "https://base-rpc.publicnode.com", Collections.V2); }
+    function test_BaseV3() public { _run("BASE_RPC_URL", "https://base-rpc.publicnode.com", Collections.V3); }
     function test_EthereumV3() public { _run("ETHEREUM_RPC_URL", "https://ethereum-rpc.publicnode.com", Collections.ETH_V3); }
 
     function _findToken(address nft) internal view returns (uint256, address) {
@@ -45,13 +45,13 @@ contract ForkTest is Test {
 
         vm.deal(buyer, 1 ether);
         uint256 sellerBefore = seller.balance;
-        vm.recordLogs();
+        uint256 marketBefore = address(market).balance; // the fork address may already hold ETH
         vm.prank(buyer);
         market.buy{value: 1 ether}(id);
 
         assertEq(IERC721(nft).ownerOf(tokenId), buyer);
         assertEq(seller.balance, sellerBefore, "nothing pushed on sale");
-        assertEq(address(market).balance, 1 ether);
+        assertEq(address(market).balance, marketBefore + 1 ether);
         uint256 owed = market.proceeds(seller);
         console2.log("seller proceeds", owed);
         assertGt(owed, 0);
