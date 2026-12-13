@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NFT Market for poidh (unofficial)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5/400.css">
+<style>
+:root{--navy:#0c1628;--blue:#4a86d8;--green:#71d18a;--mint:#a9efb9;--coral:#e0655c;--text:#eef6ff;--muted:#a9bddb;--line:#8fb8ff2e}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--navy)}
+body{font:15px/1.55 "Geist Mono",ui-monospace,Menlo,monospace;color:var(--text);min-height:100vh;padding-bottom:140px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(120% 55% at 0% 0%,#4a86d8a6,transparent 70%),radial-gradient(90% 50% at 100% 38%,#71d18a40,transparent 70%),radial-gradient(100% 45% at 20% 100%,#4a86d855,transparent 70%),var(--navy)}
+header{position:sticky;top:0;z-index:2;background:#0c1628cc;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;padding:13px 18px}
+.brand{margin-right:auto;font:800 21px/1 system-ui,sans-serif;background:linear-gradient(90deg,#8dbbff,var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--coral);margin-left:4px}
+.brand small{display:block;font:10px "Geist Mono",monospace;color:var(--muted);margin-top:5px}
+button{font:inherit;color:var(--text);background:#4a86d833;border:1px solid var(--line);border-radius:12px;padding:9px 15px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.primary,.chips .sel{background:linear-gradient(135deg,var(--mint),var(--green));color:#062012;border-color:transparent;font-weight:700}
+main{max-width:980px;margin:auto;padding:18px}
+h1{font:800 29px/1.18 system-ui,sans-serif;margin-bottom:8px}
+section>p{color:var(--muted)}
+.hero{border:1px solid var(--line);border-radius:22px;padding:20px;background:linear-gradient(135deg,#4a86d866,#16294a99 55%,#1c5a3a80);box-shadow:0 18px 40px -20px #000}
+.hero h1 em{font-style:normal;color:var(--mint)}
+.hero p{color:#d3e4fb;font-size:13px}
+.note{border:1px solid #71d18a55;background:#71d18a14;border-radius:12px;padding:10px 12px;font-size:12px;margin:14px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:14px 0}
+.chips button{white-space:nowrap;padding:6px 13px;border-radius:99px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}}
+#cols{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.card{background:linear-gradient(160deg,#4a86d82b,#0f1d36d9);border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 14px 30px -20px #000}
+.art{position:relative;aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font:800 26px system-ui,sans-serif;margin-bottom:9px;background:radial-gradient(circle at var(--x) var(--y),#a9efb9aa,transparent 55%),linear-gradient(145deg,#4a86d8,#12233f 60%,#14402a)}
+.tag{position:absolute;left:7px;top:7px;font:10px "Geist Mono",monospace;background:#081222cc;border-radius:99px;padding:2px 8px}
+.name{font-size:12px;color:var(--muted)}
+.price{font-size:16px;font-weight:700;margin:2px 0 9px}
+.card .primary{width:100%;padding:8px}
+code{display:inline-block;margin:7px 0;background:#081222;border-radius:8px;padding:4px 7px;font-size:11px;word-break:break-all;color:#cfe0ff}
+a{color:var(--mint)}
+section{display:none}section.show{display:block}
+section .primary{margin-top:4px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:#122340e6;backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;display:grid;grid-template-columns:1fr 1fr 82px 1fr 1fr;padding:9px 4px;box-shadow:0 16px 40px -12px #000}
+nav button{background:none;border:0;font-size:11px;padding:3px 0;color:var(--muted)}
+nav button span{display:block;font-size:20px;line-height:1.3}
+nav button.sel{color:var(--mint)}
+nav .fab{width:70px;height:70px;border-radius:50%;justify-self:center;margin-top:-36px;background:linear-gradient(145deg,var(--mint),var(--green) 45%,var(--blue));border:6px solid var(--navy);color:#062012;font-size:14px;font-weight:700;box-shadow:0 0 26px #71d18a88}
+#toast{position:fixed;left:16px;right:16px;bottom:120px;max-width:500px;margin:auto;background:#081222;border:1px solid var(--line);padding:12px;border-radius:12px;font-size:13px;display:none;z-index:3}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">NFT market<i></i><small>unofficial · for poidh NFTs</small></div>
+  <button id="wallet">connect</button>
+</header>
+<main>
+  <section id="market" class="show">
+    <div class="hero"><h1>Buy and sell <em>poidh</em> NFTs</h1><p>3 networks · 6 collections · no marketplace fee by design</p></div>
+    <div class="note">Design preview: marketplace contracts are not deployed yet. Listings below are samples.</div>
+    <div class="chips" id="filters"></div>
+    <div class="grid" id="list"></div>
+  </section>
+  <section id="mine">
+    <h1>My NFTs</h1>
+    <p>Connect a wallet. Owned NFTs will load here once the marketplace is wired up.</p>
+  </section>
+  <section id="sell">
+    <h1>List an NFT</h1>
+    <p>Approve, set a price in ETH, then list. The NFT stays in escrow until it is sold or you cancel.</p>
+    <div class="note">Listing is disabled until the contracts are deployed.</div>
+    <button class="primary" disabled>list for sale</button>
+  </section>
+  <section id="claim">
+    <h1>Claim ETH</h1>
+    <p>Sale earnings and royalties stay in the contract until you withdraw them.</p>
+    <div class="note">No contracts deployed, so there is no balance to read.</div>
+    <button class="primary" disabled>withdraw</button>
+  </section>
+  <section id="info">
+    <h1>Supported collections</h1>
+    <div class="grid" id="cols"></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<nav>
+  <button data-go="market" class="sel"><span>▦</span>market</button>
+  <button data-go="mine"><span>◉</span>my NFTs</button>
+  <button data-go="sell" class="fab">sell</button>
+  <button data-go="claim"><span>Ξ</span>claim</button>
+  <button data-go="info"><span>ⓘ</span>info</button>
+</nav>
+<script>
+const CHAINS={Arbitrum:{id:'0xa4b1',scan:'https://arbiscan.io'},Base:{id:'0x2105',scan:'https://basescan.org'},Ethereum:{id:'0x1',scan:'https://etherscan.io'}};
+const COLS=[
+ ['Arbitrum','v1','0xdffe8a4a4103f968ffd61fd082d08c41dcf9b940'],
+ ['Arbitrum','v2','0xddfb1a53e7b73dba09f79fca24765c593d447a80'],
+ ['Arbitrum','v3','0x27e117cc9a8da363442e7bd0618939e3eeeacf6a'],
+ ['Base','v2','0xddfb1a53e7b73dba09f79fca24765c593d447a80'],
+ ['Base','v3','0x27e117cc9a8da363442e7bd0618939e3eeeacf6a'],
+ ['Ethereum','v3','0x9c5f45d5e1382e4058d334d93c6c01442012a4d9']];
+const SAMPLE=[['Arbitrum','v3','1','0.010'],['Base','v3','2','0.025'],['Ethereum','v3','3','0.100'],['Base','v2','4','0.008'],['Arbitrum','v1','5','0.015'],['Arbitrum','v2','6','0.012']];
+const $=s=>document.querySelector(s);
+
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',4000)}
+
+function render(f){
+  $('#filters').innerHTML=['all',...Object.keys(CHAINS)].map(n=>`<button class="${n===f?'sel':''}" data-f="${n}">${n}</button>`).join('');
+  $('#list').innerHTML=SAMPLE.filter(s=>f==='all'||s[0]===f).map(([c,v,id,p])=>`<article class="card"><div class="art" style="--x:${id*29%100}%;--y:${id*47%100}%"><span class="tag">${c} ${v}</span>#${id}</div><div class="name">Sample #${id}</div><div class="price">${p} ETH</div><button class="primary" data-net="${c}">buy</button></article>`).join('');
+}
+render('all');
+$('#cols').innerHTML=COLS.map(([c,v,a])=>`<div class="card"><b>${c} ${v}</b><br><code>${a}</code><br><a href="${CHAINS[c].scan}/address/${a}" target="_blank" rel="noopener">view on explorer ↗</a></div>`).join('');
+
+async function connect(){
+  if(!window.ethereum)return toast('No wallet found. Open this page in your wallet app browser.');
+  try{const [a]=await ethereum.request({method:'eth_requestAccounts'});$('#wallet').textContent=a?a.slice(0,6)+'…'+a.slice(-4):'connect'}catch(e){toast('Connection cancelled.')}
+}
+$('#wallet').onclick=connect;
+window.ethereum?.on?.('accountsChanged',([a])=>$('#wallet').textContent=a?a.slice(0,6)+'…'+a.slice(-4):'connect');
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.f)render(b.dataset.f);
+  if(b.dataset.go){document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.id===b.dataset.go));document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('sel',n===b));scrollTo(0,0)}
+  if(b.dataset.net){
+    if(!window.ethereum)return toast('Sample listing. No wallet found.');
+    try{await ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:CHAINS[b.dataset.net].id}]});toast('Switched to '+b.dataset.net+'. Sample listing, nothing to buy yet.')}catch(err){toast('Network not switched.')}
+  }
+});
+</script>
+</body>
+</html>
