@@ -12,6 +12,7 @@ jobs:
       - run: forge build --sizes
       - run: forge test -vvv
       - run: mkdir -p abi && forge inspect PoidhMarketplace abi --json > abi/PoidhMarketplace.json
+      - run: echo "ABI=$(jq -c . abi/PoidhMarketplace.json)"
       - uses: actions/upload-artifact@v4
         with:
           name: abi
